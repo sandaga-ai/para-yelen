@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mi canelita tostada</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --font-heading: 'Cormorant Garamond', serif;
+    --font-body: 'Lato', sans-serif;
+    --duration-slow: 0.7s;
+    --duration-med: 0.4s;
+    --duration-fast: 0.22s;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+    /* ── Colores modo claro ── */
+    --bg-intro: #fdf0f4;
+    --bg-board: #f0fdf6;
+    --text-heading: #3a2f2f;
+    --text-accent: #b06a6a;
+    --text-divider: #c4a99a;
+    --text-body: #6b5a5a;
+    --text-footer: #c4a99a;
+    --board-title: #3a2f2f;
+    --board-subtitle: #9a8080;
+    --card-label-color: rgba(0,0,0,0.7);
+    --card-number-color: rgba(0,0,0,0.3);
+    --card-hover-overlay: rgba(255,255,255,0.35);
+    --modal-overlay-bg: rgba(58, 47, 47, 0.45);
+    --modal-handle: rgba(0,0,0,0.18);
+    --modal-title: #2c2020;
+    --modal-close-bg: rgba(0,0,0,0.08);
+    --modal-close-bg-hover: rgba(0,0,0,0.15);
+    --modal-close-color: #5a4a4a;
+    --modal-divider: rgba(0,0,0,0.1);
+    --modal-body-color: #3f3030;
+    --modal-back-border: rgba(0,0,0,0.15);
+    --modal-back-color: #5a4a4a;
+    --modal-back-bg-hover: rgba(0,0,0,0.05);
+    --modal-back-border-hover: rgba(0,0,0,0.25);
+    --toggle-bg: rgba(255,255,255,0.5);
+    --toggle-border: rgba(0,0,0,0.1);
+    --toggle-icon: #b06a6a;
+  }
+
+  /* ── Colores modo nocturno ── */
+  body.dark {
+    --bg-intro: #11141f;
+    --bg-board: #11141f;
+    --text-heading: #f0e8e8;
+    --text-accent: #f0c9c0;
+    --text-divider: #4a4f6a;
+    --text-body: #b8bcd4;
+    --text-footer: #6a6f95;
+    --board-title: #f0e8e8;
+    --board-subtitle: #8a8fbf;
+    --card-label-color: rgba(20,18,30,0.85);
+    --card-number-color: rgba(20,18,30,0.45);
+    --card-hover-overlay: rgba(255,255,255,0.18);
+    --modal-overlay-bg: rgba(5,6,15,0.6);
+    --modal-handle: rgba(20,18,30,0.25);
+    --modal-title: #1e1c2c;
+    --modal-close-bg: rgba(20,18,30,0.1);
+    --modal-close-bg-hover: rgba(20,18,30,0.18);
+    --modal-close-color: #2c2a3c;
+    --modal-divider: rgba(20,18,30,0.12);
+    --modal-body-color: #2c2a3c;
+    --modal-back-border: rgba(20,18,30,0.18);
+    --modal-back-color: #2c2a3c;
+    --modal-back-bg-hover: rgba(20,18,30,0.06);
+    --modal-back-border-hover: rgba(20,18,30,0.28);
+    --toggle-bg: rgba(255,255,255,0.08);
+    --toggle-border: rgba(255,255,255,0.15);
+    --toggle-icon: #f0c9c0;
+  }
+
+  html, body {
+    min-height: 100%;
+    width: 100%;
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    transition: background var(--duration-med) var(--ease-in-out);
+  }
+
+  /* ── CAMPO DE ESTRELLAS (modo nocturno) ── */
+  #stars-field {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-in-out);
+  }
+
+  body.dark #stars-field { opacity: 1; }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    animation: twinkle 3s ease-in-out infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+
+  .shooting-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.1);
+    animation: shoot 6s linear infinite;
+    opacity: 0;
+  }
+
+  .shooting-star::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to left, rgba(255,255,255,0.8), transparent);
+    transform: translateY(-50%);
+  }
+
+  @keyframes shoot {
+    0% { opacity: 0; transform: translate(0,0); }
+    3% { opacity: 1; }
+    18% { opacity: 0; transform: translate(-220px, 140px); }
+    100% { opacity: 0; }
+  }
+
+  /* ── TOGGLE MODO NOCTURNO ── */
+  #theme-toggle {
+    position: fixed;
+    top: 1.1rem;
+    right: 1.1rem;
+    z-index: 150;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--toggle-border);
+    background: var(--toggle-bg);
+    backdrop-filter: blur(6px);
+    color: var(--toggle-icon);
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast);
+  }
+
+  #theme-toggle:active { transform: scale(0.92); }
+
+  /* ── PANTALLA DE BIENVENIDA ── */
+  #intro {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    background: var(--bg-intro);
+    transition: opacity var(--duration-slow) var(--ease-in-out),
+                transform var(--duration-slow) var(--ease-in-out),
+                background var(--duration-med) var(--ease-in-out);
+  }
+
+  #intro.hidden {
+    opacity: 0;
+    transform: translateY(-24px);
+    pointer-events: none;
+  }
+
+  .intro-deco {
+    font-size: 2.4rem;
+    margin-bottom: 1.5rem;
+    animation: pulse 3s ease-in-out infinite;
+    position: relative;
+    z-index: 1;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+  }
+
+  .intro-title {
+    font-family: var(--font-heading);
+    font-size: 2.6rem;
+    font-weight: 300;
+    color: var(--text-heading);
+    letter-spacing: 0.03em;
+    line-height: 1.15;
+    margin-bottom: 1.4rem;
+    position: relative;
+    z-index: 1;
+    transition: color var(--duration-med);
+  }
+
+  .intro-title em {
+    font-style: italic;
+    color: var(--text-accent);
+    transition: color var(--duration-med);
+  }
+
+  .intro-divider {
+    width: 48px;
+    height: 1px;
+    background: var(--text-divider);
+    margin: 0 auto 1.4rem;
+    position: relative;
+    z-index: 1;
+    transition: background var(--duration-med);
+  }
+
+  .intro-text {
+    font-size: 0.95rem;
+    font-weight: 300;
+    color: var(--text-body);
+    line-height: 1.85;
+    max-width: 340px;
+    margin: 0 auto 2.4rem;
+    position: relative;
+    z-index: 1;
+    transition: color var(--duration-med);
+  }
+
+  #btn-enter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.85rem 2.2rem;
+    background: var(--text-accent);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    position: relative;
+    z-index: 1;
+    transition: background var(--duration-fast), transform var(--duration-fast);
+  }
+
+  body.dark #btn-enter { color: #1e1c2c; }
+  #btn-enter:hover { opacity: 0.9; }
+  #btn-enter:active { transform: scale(0.97); }
+
+  .intro-footer {
+    position: absolute;
+    bottom: 1.4rem;
+    font-size: 0.72rem;
+    font-weight: 300;
+    color: var(--text-footer);
+    letter-spacing: 0.05em;
+    z-index: 1;
+    transition: color var(--duration-med);
+  }
+
+  /* ── TABLERO DE CARTAS ── */
+  #board {
+    position: relative;
+    min-height: 100vh;
+    background: var(--bg-board);
+    padding: 2.5rem 1.2rem 3rem;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity var(--duration-slow) var(--ease-out),
+                transform var(--duration-slow) var(--ease-out),
+                background var(--duration-med) var(--ease-in-out);
+    pointer-events: none;
+  }
+
+  #board.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+  }
+
+  .board-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .board-title {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    font-weight: 300;
+    color: var(--board-title);
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+    transition: color var(--duration-med);
+  }
+
+  .board-subtitle {
+    font-size: 0.82rem;
+    font-weight: 300;
+    color: var(--board-subtitle);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color var(--duration-med);
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+    max-width: 440px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── CARTA / SOBRE ── */
+  .card-btn {
+    position: relative;
+    border: none;
+    border-radius: 18px;
+    padding: 1.3rem 1rem 1.1rem;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 120px;
+    transition: transform var(--duration-fast) var(--ease-out),
+                box-shadow var(--duration-fast);
+    overflow: hidden;
+  }
+
+  .card-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    background: var(--card-hover-overlay);
+    transition: opacity var(--duration-fast);
+  }
+
+  .card-btn:hover { transform: translateY(-4px) scale(1.015); box-shadow: 0 10px 28px rgba(0,0,0,0.10); }
+  .card-btn:hover::before { opacity: 1; }
+  .card-btn:active { transform: scale(0.975); }
+
+  .card-icon { font-size: 1.55rem; line-height: 1; }
+
+  .card-btn[data-id="0"] {
+    grid-column: span 2;
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px dashed rgba(0,0,0,0.15);
+  }
+
+  body.dark .card-btn[data-id="0"] {
+    border-color: rgba(255,255,255,0.18);
+  }
+
+  /* La carta 9 ocupa el espacio sobrante de la carta 10 (2 columnas) */
+  .card-btn[data-id="9"] {
+    grid-column: span 2;
+  }
+
+  .card-label {
+    font-family: var(--font-heading);
+    font-size: 0.88rem;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--card-label-color);
+    transition: color var(--duration-med);
+  }
+
+  .card-number {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.8rem;
+    font-size: 0.65rem;
+    font-weight: 300;
+    color: var(--card-number-color);
+    letter-spacing: 0.04em;
+    transition: color var(--duration-med);
+  }
+
+  /* ── OVERLAY MODAL ── */
+  #modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: var(--modal-overlay-bg);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-med) var(--ease-in-out);
+  }
+
+  #modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  #modal {
+    width: 100%;
+    max-width: 500px;
+    max-height: 82vh;
+    border-radius: 28px 28px 0 0;
+    padding: 1.2rem 1.5rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    transform: translateY(100%);
+    transition: transform var(--duration-slow) var(--ease-out);
+    overflow-y: auto;
+  }
+
+  #modal-overlay.open #modal {
+    transform: translateY(0);
+  }
+
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--modal-handle);
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.8rem;
+  }
+
+  .modal-icon { font-size: 2.2rem; line-height: 1; flex-shrink: 0; }
+
+  .modal-title {
+    font-family: var(--font-heading);
+    font-size: 1.45rem;
+    font-weight: 300;
+    color: var(--modal-title);
+    line-height: 1.25;
+    flex: 1;
+  }
+
+  .modal-close {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: var(--modal-close-bg);
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--modal-close-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--duration-fast);
+    margin-top: 2px;
+  }
+
+  .modal-close:hover { background: var(--modal-close-bg-hover); }
+
+  .modal-divider {
+    height: 1px;
+    background: var(--modal-divider);
+  }
+
+  .modal-body {
+    font-size: 0.95rem;
+    font-weight: 300;
+    line-height: 1.9;
+    color: var(--modal-body-color);
+    flex: 1;
+    white-space: pre-line;
+  }
+
+  .modal-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.75rem;
+    border-radius: 50px;
+    border: 1.5px solid var(--modal-back-border);
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 400;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--modal-back-color);
+    cursor: pointer;
+    transition: background var(--duration-fast), border-color var(--duration-fast);
+    margin-top: 0.5rem;
+  }
+
+  .modal-back:hover { background: var(--modal-back-bg-hover); border-color: var(--modal-back-border-hover); }
+</style>
+</head>
+<body>
+
+<!-- ── Campo de estrellas para modo nocturno ── -->
+<div id="stars-field" aria-hidden="true"></div>
+
+<!-- ── Botón modo nocturno / claro ── -->
+<button id="theme-toggle" aria-label="Cambiar modo nocturno">🌙</button>
+
+<section id="intro" role="main">
+  <div class="intro-deco">✉️</div>
+
+  <h1 class="intro-title">Para ti,<br><em>en cada momento</em></h1>
+
+  <div class="intro-divider"></div>
+
+  <p class="intro-text">
+    Hay momentos en los que las palabras en voz alta no alcanzan a llegar. Por eso preparé este rincón solo para ti para que nunca estés sola, sin importar lo que estés sintiendo ahora mismo.
+    <br><br>
+    Escoge la carta que más necesitas hoy.
+  </p>
+
+  <button id="btn-enter">Ver mis cartas ✦</button>
+
+  <p class="intro-footer">Con amor, Tu chocolate favorito &nbsp;·&nbsp; 11/06/2026</p>
+</section>
+
+
+<main id="board" aria-label="Tablero de cartas">
+  <header class="board-header">
+    <h2 class="board-title">Tus cartas</h2>
+    <p class="board-subtitle">Elige la que necesitas hoy</p>
+  </header>
+
+  <div class="cards-grid" id="cards-grid">
+    </div>
+</main>
+
+
+<div id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
+  <div id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-icon" id="modal-icon" aria-hidden="true"></span>
+      <h2 class="modal-title" id="modal-title-text"></h2>
+      <button class="modal-close" id="modal-close" aria-label="Cerrar carta">✕</button>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="modal-body" id="modal-body"></div>
+    <button class="modal-back" id="modal-back">← Volver al tablero</button>
+  </div>
+</div>
+
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   DATOS DE LAS CARTAS
+   Edita el campo "contenido" de cada carta con tu mensaje real.
+═══════════════════════════════════════════════════════════════ */
+const cartas = [
+  {
+    id: 0,
+    titulo: "Ábreme ahora",
+    icono: "✨",
+    color: "#fdf6e2",          /* Champagne / Oro sutil */
+    colorModal: "#fffdf6",
+    /* ✏️ ESCRIBE AQUÍ tu mensaje de bienvenida a las cartas */
+    contenido: `Hola, mi dulce y bella cachetona. Si estás leyendo esto, es porque acabas de entrar a su rincón especial. Esta carta es para abrirse en este preciso instante.
+
+Quiero explicarte de qué se trata esto: abajo vas a encontrar varias cartas pensadas para diferentes momentos y emociones. Mi única regla es que solo abras la que encaje exactamente con lo que sientes en el momento. Diseñé este espacio para que me lleves contigo a todos lados y encuentres un pedacito de mi corazón cuando más te haga falta.
+
+Espero que te guste este detalle y gracias por ser esa chica que invade mis pensamientos y corazón.`
+  },
+  {
+    id: 1,
+    titulo: "Ábreme cuando te sientas triste",
+    icono: "🌧️",
+    color: "#dce8f5",          /* Azul nostálgico/calmo */
+    colorModal: "#eaf2fb",
+    contenido: `Hola, mi amor. Me duele mucho saber que estás triste, preciosa. Cómo desearía estar a tu lado en este momento para abrazarte fuerte, acompañarte y llenarte de besos. Recuerda que está bien sentirse así y desahogarse llorando, amor mío; no tienes que ser fuerte todo el tiempo. Todo va a estar bien, sin importar lo difícil que sea lo que estés pasando. Quiero que sepas que siempre, siempre estaré aquí para ti; te voy a apoyar en todo y te recordaré cada día lo maravillosa que eres. Espero que leer esto te alivie un poquito el corazón y disminuya esa tristeza.`
+  },
+  {
+    id: 2,
+    titulo: "Ábreme cuando me extrañes",
+    icono: "🌸",
+    color: "#f5dde8",          /* Rosa/Pastel afectivo */
+    colorModal: "#fdf0f5",
+    contenido: `Yo también te extrañoooo, preciosa. Sé que a veces soy irresistible, pero tienes que ser una chica fuerte y resistir, amor mío. Ya dejando las bromas de lado, me encanta saber que me extrañas porque eso significa que todavía te traigo loquita por mí, beibi. Cómo desearía poder besarte ahora mismo; de verdad que nunca me cansaría de hacerlo.
+
+Quiero que sepas que, estés donde estés, siempre estás en mis pensamientos porque, para sorpresa de nadie, eres imposible de olvidar. Con tan solo ver tu linda carita me estremezco de emoción y de puro amor por ti. Aish, estoy empezando a sospechar que te extraño más yo a ti que usted a mí, pero en fin... Espero que tengas un maravilloso día y no sabes cómo cuento los días para volver a verte.
+P.D.: Y cómo sé que no dejarás de extrañarme. Bonita, llámame.`
+  },
+  {
+    id: 3,
+    titulo: "Ábreme cuando no sepas qué hacer",
+    icono: "🧭",
+    color: "#fde8cc",          /* Naranja suave/Guía */
+    colorModal: "#fff4e8",
+    contenido: `Yelen, mi amor, ¿no crees que este mundo avanza demasiado rápido? Las tecnologías, las modas, las opiniones e incluso nuestro propio cuerpo... ¿Sabías que el corazón humano late aproximadamente 100,000 veces al día sin detenerse? Eso es muchísimo, ¿no crees? A veces estamos tan obsesionados con los resultados inmediatos que se nos olvida disfrutar del proceso.
+
+Por eso, quiero que cierres tus lindos ojitos por un momento. Siente cómo, con cada respiración, tu pecho se expande y se contrae... Solo concéntrate en eso y disfruta la sensación, acepta también el ruido que viene del exterior. Hazlo por unos minutos, mi vida. Tienes todo un camino por delante; es verdad que algunos días se sentirán imposibles y vendrán dudas o temores, pero otros serán mucho más sencillos. Pase lo que pase, nunca te rindas y valora tu propio progreso, así como yo disfruto cada segundo que paso hablando contigo.
+
+P.D.: Me gusta muchísimo disfrutar de esa tranquilidad de no hacer nada, pero ¿sabes qué me gusta más? Exacto: usted.`
+  },
+  {
+    id: 4,
+    titulo: "Ábreme cuando estés enojada conmigo",
+    icono: "🕯️",
+    color: "#f5dbd6",          /* Coral/Rojo muy suave */
+    colorModal: "#fdf0ed",
+    contenido: `Ay, mi canelita tostada, en mi defensa, usted sabe que soy un bobo. No sé qué la hizo enojar; ¿acaso fue mi gran sentido del humor en momentos graves o mi cara amargada? No lo sé. Solo quiero que sepa que me disculpo por mi yo del futuro.  
+
+¿Y le puedo pedir algo? Si usted está enojada y yo no lo sé, por favor dígamelo. Hable conmigo y dígame qué fue lo que hice; no se guarde nada, amor mío, porque si no, no sabré qué hice mal y no lo podré cambiar. Dejando eso de lado, es normal que las parejas discutan, eso hace parte del fortalecimiento de la relación. Por otra parte, no se deje llevar por esos momentos de ira ni tome decisiones impulsivas; no deje que todo este tiempo de esfuerzo se dañe por una decisión tomada desde el enojo.  
+
+P.D.: Hay una frase que me gusta mucho de Aristóteles, la cual es la siguiente: “Cualquiera puede enfadarse, eso es algo muy sencillo. Pero enfadarse con la persona adecuada, en el grado exacto, en el momento oportuno, con el propósito justo y del modo correcto, eso, ciertamente, no resulta tan sencillo”.`
+  },
+  {
+    id: 5,
+    titulo: "Ábreme cuando estés celosa",
+    icono: "💜",
+    color: "#e8daf5",          /* Violeta/Morado tenue */
+    colorModal: "#f4eeff",
+    contenido: `Aaaayy, qué lindo que esté celosa! A ver, ¿pásame una foto para ver su carita de celosa? ¿No? Bueno, por lo menos lo intenté, preciosa.
+
+Solo le diré lo siguiente, mi amor bello: no sé cuál haya sido la situación, pero recuerda que tiene el dominio de todo mi ser. Solo usted puede besarme, abrazarme y darme todo ese amor que obviamente merezco (y que me va a dar). Además, en mis pensamientos solamente está su hermosa cara, toda bella y toda tierna. Ya para finalizar esta carta, tenga presente lo importante que es para mí, y nadie ni nada va a cambiar eso. Confíe en lo mucho que la amo.
+
+P.D.: Como dice la canción "Piel de canela" de Los Panchos: “Me gustas tú, y tú, y tú, y solamente tú, y tú, y tú...”.`
+  },
+  {
+    id: 6,
+    titulo: "Ábreme cuando te sientas insecure",
+    icono: "🌿",
+    color: "#d5ede6",          /* Verde menta/Calmante */
+    colorModal: "#eaf8f2",
+    contenido: `No sé si lo sabrás, pero soy una persona muy sentimental. Sé cómo te sientes y es una sensación muy horrible: te haces muchas preguntas y prácticamente no obtienes una respuesta, solo piensas en lo malo y sientes que el problema es uno mismo.
+
+Cuando estaba en octavo grado descubrí varias cosas, y tres de ellas fueron: primero, que hagas lo que hagas las personas te van a criticar; lo segundo fue que, sin importar en qué etapa de su vida esté alguien, te admira y espera llegar a donde usted ha estado (y le prometo que es así); y lo tercero fue que el enemigo número uno de uno mismo son nuestros propios pensamientos. Hay momentos en que le damos mucha importancia a cosas o acciones que no lo merecen.
+
+Lo que trato de decir con todo esto, Yelenka, es que todos esos pensamientos que te dices a ti misma, en los que te acusas y te tratas mal, son solo eso: pensamientos. Y nuestros pensamientos no nos definen como personas. No les tengas miedo a tus pensamientos, amor mío; muchas personas saben perfectamente lo maravillosa que eres e incluso, como dije antes, hay mujeres que admiran alguna característica o acción tuya que ellas desearían tener.
+
+P.D.: En octavo grado descubrí mi fascinación por la astronomía y la psicología; son dos cosas que me apasionan mucho.`
+  },
+  {
+    id: 7,
+    titulo: "Ábreme cuando estés feliz",
+    icono: "☀️",
+    color: "#fdf0c2",          /* Amarillo brillante/Cálido */
+    colorModal: "#fffce8",
+    contenido: `A ver, dígame, ¿qué ocasionó esa felicidad? ¿Será que soñó conmigo? ¿O es porque está comiendo chocolate usted sola sin compartirme? Pero sin importar la razón, me encanta que esté feliz; merece tener toda esa felicidad y mucho más, y espero poder estar con usted compartiendo esa alegría. Si usted es feliz, yo soy feliz, porque mi felicidad es usted. Disfrute este momento, amor mío, y no deje que nada ni nadie quite esa bella sonrisa de su carita.
+
+P.D.: Cada vez que esté feliz envíeme una foto. Me gusta mucho ver su sonrisa, me hace estar feliz como una lombriz.`
+  },
+  {
+    id: 8,
+    titulo: "Ábreme cuando te sientas abrumada",
+    icono: "🌙",
+    color: "#dde3f0",          /* Lavanda/Gris azulado relajante */
+    colorModal: "#eef2fa",
+    contenido: `Hola, mi cielo, mi preciosa. Sé que justo ahora sientes que el mundo entero pesa sobre tus hombros, que tienes demasiadas cosas por hacer, demasiadas presiones y que la cabeza no te para de dar vueltas. Cuando te sientas así, abrumada por todo, quiero pedirte un favor enorme: detén lo que estás haciendo por solo un segundo.
+
+No tienes que resolver el mundo entero hoy, amor mío. Mírame a los ojos (e imagina que estoy ahí a tu lado): lo estás haciendo increíble. Está bien tomarse un respiro, está bien decir "hoy no puedo con todo". Vamos a ir un paso a la vez, una tarea a la vez, ¿vale? Yo confío plenamente en tu capacidad, pero también quiero cuidar tu paz y tu corazoncito. Descansa un ratito, despéjate y recuerda que no estás cargando con esto sola; aquí estoy yo para escucharte, apoyarte y sostenerte siempre que lo necesites. Te amo demasiado, mi canelita.
+
+P.D.: Si la mente te sigue dando vueltas, cuenta hasta 10, cierra los ojos por un minuto y recuerda que hay un bobo aquí que no para de pensar en lo afortunado que es de tenerte en su vida..`
+  },
+  {
+    id: 9,
+    titulo: "Ábreme cuando te sientas sola",
+    icono: "🤍",
+    color: "#cceaf0",          /* Turquesa/Azul claro protector */
+    colorModal: "#e8f8fc",
+    contenido: `Hola, mi amor bello, mi Yelenka hermosa. Me rompe el corazón pensar que te puedas sentir sola en este momento, pero déjame decirte algo muy importante: la distancia física es solo un número, porque mi corazón, mi alma y mis pensamientos están completamente contigo.
+Cada vez que sientas ese vacío o el frío de la soledad, quiero que cierres tus lindos ojitos y recuerdes que me tendrás en cuerpo y espíritu para acompañarte siempre, además de las risas que compartimos cuando hablamos. Tú nunca estarás sola, mi vida, porque me he encargado de dejar un pedacito de mi ser contigo para que te cuide y te acompañe en cada paso. Estoy a solo un mensaje o una llamada de distancia, y siempre, absolutamente siempre, tendré tiempo para ti. Eres la persona más importante de mi mundo y mi lugar seguro es usted. Recuerda lo mucho que te amo y lo orgulloso que estoy de tenerte.
+P.D.: ¿Sabías que cuando miras al cielo por la noche estamos viendo exactamente las mismas estrellas? Así que, técnicamente, nunca estamos tan lejos.
+P.P.D: ACABO DE VER UNA ARAÑA ENORME EN MI CUARTO, VES QUE NUNCA ESTAMO SOLOS,HOY NO DUERMO.`
+  },
+  
+];
+
+/* ── LÓGICA DE LA INTERFAZ ── */
+const grid = document.getElementById('cards-grid');
+cartas.forEach(c => {
+  const btn = document.createElement('button');
+  btn.className = 'card-btn';
+  btn.style.background = c.color;
+  btn.dataset.id = c.id;
+  btn.setAttribute('aria-label', c.titulo);
+  btn.innerHTML = `
+    <span class="card-number">${String(c.id).padStart(2,'0')}</span>
+    <span class="card-icon" aria-hidden="true">${c.icono}</span>
+    <span class="card-label">${c.titulo}</span>
+  `;
+  btn.addEventListener('click', () => abrirCarta(c));
+  grid.appendChild(btn);
+});
+
+// Transición intro → tablero
+document.getElementById('btn-enter').addEventListener('click', () => {
+  const intro = document.getElementById('intro');
+  const board = document.getElementById('board');
+  intro.classList.add('hidden');
+  setTimeout(() => {
+    intro.style.display = 'none';
+    board.classList.add('visible');
+  }, 680);
+});
+
+// Abrir modal
+function abrirCarta(carta) {
+  const overlay = document.getElementById('modal-overlay');
+  const modal   = document.getElementById('modal');
+  document.getElementById('modal-icon').textContent = carta.icono;
+  document.getElementById('modal-title-text').textContent = carta.titulo;
+  document.getElementById('modal-body').textContent = carta.contenido;
+  modal.style.background = carta.colorModal;
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+// Cerrar modal
+function cerrarModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('modal-close').addEventListener('click', cerrarModal);
+document.getElementById('modal-back').addEventListener('click', cerrarModal);
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) cerrarModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') cerrarModal();
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   MODO NOCTURNO + CAMPO DE ESTRELLAS
+═══════════════════════════════════════════════════════════════ */
+const themeToggle = document.getElementById('theme-toggle');
+const starsField  = document.getElementById('stars-field');
+
+// Generar estrellas pequeñas (estáticas, parpadeantes)
+function generarEstrellas() {
+  const total = 70;
+  for (let i = 0; i < total; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = (Math.random() * 2 + 1).toFixed(1);
+    star.style.width  = size + 'px';
+    star.style.height = size + 'px';
+    star.style.top  = (Math.random() * 100) + '%';
+    star.style.left = (Math.random() * 100) + '%';
+    star.style.animationDelay = (Math.random() * 3).toFixed(2) + 's';
+    star.style.animationDuration = (Math.random() * 2 + 2).toFixed(2) + 's';
+    starsField.appendChild(star);
+  }
+
+  // Estrellas fugaces ocasionales
+  const fugaces = 3;
+  for (let i = 0; i < fugaces; i++) {
+    const shoot = document.createElement('div');
+    shoot.className = 'shooting-star';
+    shoot.style.top  = (Math.random() * 50) + '%';
+    shoot.style.left = (60 + Math.random() * 35) + '%';
+    shoot.style.animationDelay = (i * 4 + Math.random() * 3).toFixed(2) + 's';
+    starsField.appendChild(shoot);
+  }
+}
+generarEstrellas();
+
+function aplicarTema(modo) {
+  if (modo === 'dark') {
+    document.body.classList.add('dark');
+    themeToggle.textContent = '☀️';
+    themeToggle.setAttribute('aria-label', 'Cambiar a modo claro');
+  } else {
+    document.body.classList.remove('dark');
+    themeToggle.textContent = '🌙';
+    themeToggle.setAttribute('aria-label', 'Cambiar a modo nocturno');
+  }
+}
+
+// Cargar preferencia guardada (o usar modo claro por defecto)
+const temaGuardado = localStorage.getItem('tema-cartas');
+aplicarTema(temaGuardado === 'dark' ? 'dark' : 'light');
+
+themeToggle.addEventListener('click', () => {
+  const esOscuro = document.body.classList.contains('dark');
+  const nuevoModo = esOscuro ? 'light' : 'dark';
+  aplicarTema(nuevoModo);
+  localStorage.setItem('tema-cartas', nuevoModo);
+});
+</script>
+</body>
+</html>
